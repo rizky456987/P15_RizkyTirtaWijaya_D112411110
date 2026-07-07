@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Katalog — Direktori Anggota</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+<style>
+  :root{
+    --cabinet:#1E2B24;
+    --cabinet-deep:#162019;
+    --cabinet-line: rgba(230,224,201,0.14);
+    --card:#F3ECD9;
+    --card-shadow: rgba(10,15,10,0.35);
+    --ink:#232B36;
+    --ink-soft:#5B6459;
+    --stamp:#B23A2E;
+    --stamp-deep:#8E2C22;
+    --brass:#C99A3D;
+    --sage:#7C8B7A;
+    --paper-edge:#E5DDC5;
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--font-body);
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,255,255,0.03), transparent 40%),
+      var(--cabinet);
+    color:var(--card);
+    min-height:100vh;
+  }
+  #app{min-height:100vh;}
+  a{color:inherit;}
+
+  /* ---------- Layout shell ---------- */
+  .shell{
+    display:grid;
+    grid-template-columns: 220px 1fr 56px;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "header header header"
+      "sidebar main rail"
+      "footer footer footer";
+    min-height:100vh;
+  }
+  @media (max-width: 900px){
+    .shell{grid-template-columns: 1fr; grid-template-areas:
+      "header"
+      "sidebar"
+      "main"
+      "footer";}
+    .rail{display:none;}
+  }
+
+  /* ---------- Header ---------- */
+  header.top{
+    grid-area:header;
+    display:flex;
+    align-items:center;
+    gap:24px;
+    padding:22px 32px;
+    border-bottom:1px solid var(--cabinet-line);
+    background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;flex-shrink:0;}
+  .brand .mark{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--brass);
+    border:1px solid var(--brass);
+    padding:3px 7px;
+    border-radius:2px;
+  }
+  .brand h1{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:22px;
+    margin:0;
+    letter-spacing:0.01em;
+  }
+  .search-wrap{
+    flex:1;
+    max-width:440px;
+    position:relative;
+  }
+  .search-wrap input{
+    width:100%;
+    background:var(--card);
+    color:var(--ink);
+    border:1px solid var(--paper-edge);
+    border-radius:3px;
+    padding:10px 14px 10px 36px;
+    font-family:var(--font-mono);
+    font-size:13px;
+    outline:none;
+  }
+  .search-wrap input::placeholder{color:var(--ink-soft);}
+  .search-wrap .icon{
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    font-size:13px;color:var(--ink-soft);
+  }
+  .header-meta{
+    margin-left:auto;
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--sage);
+    text-align:right;
+    line-height:1.5;
+  }
+
+  /* ---------- Sidebar (drawer labels) ---------- */
+  aside.sidebar{
+    grid-area:sidebar;
+    padding:24px 18px;
+    border-right:1px solid var(--cabinet-line);
+    display:flex;
+    flex-direction:column;
+    gap:26px;
+  }
+  .drawer-group h3{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--sage);
+    margin:0 0 10px 2px;
+  }
+  .drawer-btn{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    width:100%;
+    background:none;
+    border:none;
+    color:var(--card);
+    font-family:var(--font-body);
+    font-size:14px;
+    padding:8px 10px;
+    border-radius:3px;
+    cursor:pointer;
+    text-align:left;
+    opacity:0.82;
+  }
+  .drawer-btn:hover{background:rgba(255,255,255,0.05);opacity:1;}
+  .drawer-btn.active{
+    background:rgba(201,154,61,0.14);
+    color:var(--brass);
+    opacity:1;
+  }
+  .drawer-btn .count{font-family:var(--font-mono);font-size:11px;color:var(--sage);}
+  .drawer-btn.active .count{color:var(--brass);}
+
+  select.chip-select{
+    width:100%;
+    background:transparent;
+    border:1px solid var(--cabinet-line);
+    color:var(--card);
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    padding:8px 8px;
+    border-radius:3px;
+  }
+  select.chip-select option{color:var(--ink);}
+
+  /* mobile filter row */
+  .mobile-filters{display:none;}
+  @media (max-width:900px){
+    aside.sidebar{
+      flex-direction:row;
+      overflow-x:auto;
+      border-right:none;
+      border-bottom:1px solid var(--cabinet-line);
+      padding:14px 18px;
+      gap:14px;
+    }
+    .drawer-group{min-width:160px;}
+  }
+
+  /* ---------- Main content ---------- */
+  main.stacks{
+    grid-area:main;
+    padding:28px 32px 40px;
+    overflow-y:auto;
+  }
+  .letter-section{margin-bottom:30px;}
+  .letter-heading{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin:0 0 16px;
+  }
+  .letter-heading .letter{
+    font-family:var(--font-display);
+    font-size:30px;
+    font-weight:600;
+    color:var(--brass);
+    line-height:1;
+  }
+  .letter-heading .rule{flex:1;height:1px;background:var(--cabinet-line);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+    gap:20px;
+  }
+
+  /* ---------- Index card (signature element) ---------- */
+  .card{
+    position:relative;
+    background:var(--card);
+    color:var(--ink);
+    border-radius:2px;
+    box-shadow:0 10px 22px var(--card-shadow), 0 1px 0 rgba(255,255,255,0.4) inset;
+    padding:18px 16px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    transform: rotate(var(--tilt,0deg));
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:10px;left:10px;
+    width:10px;height:10px;
+    border-radius:50%;
+    border:1.5px dashed var(--ink-soft);
+    background:var(--cabinet);
+    opacity:0.55;
+  }
+  .card-row1{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    padding-left:22px;
+  }
+  .record-no{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:0.04em;
+  }
+  .stamp-tag{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:0.06em;
+    color:var(--stamp);
+    border:1px solid var(--stamp);
+    padding:2px 6px;
+    border-radius:2px;
+    transform:rotate(-4deg);
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .card-body{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .card-body img{
+    width:58px;height:58px;
+    border-radius:50%;
+    object-fit:cover;
+    filter:sepia(0.18) contrast(1.02);
+    border:2px solid var(--paper-edge);
+    flex-shrink:0;
+  }
+  .card-body .who .name{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:17px;
+    line-height:1.15;
+    margin:0 0 2px;
+  }
+  .card-body .who .role{
+    font-size:12px;
+    color:var(--ink-soft);
+    font-style:italic;
+  }
+  .divider-line{border:none;border-top:1px dashed var(--paper-edge);margin:2px 0;}
+  .card-info{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .card-info .row{display:flex;gap:6px;}
+  .card-info .row span.label{color:var(--ink-soft);min-width:52px;}
+  .card-footer{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:4px;
+  }
+  .nat-pill{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    background:var(--cabinet);
+    color:var(--card);
+    padding:3px 7px;
+    border-radius:2px;
+  }
+  .pin-btn{
+    background:none;
+    border:1px solid var(--ink-soft);
+    color:var(--ink-soft);
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    padding:4px 8px;
+    border-radius:2px;
+    cursor:pointer;
+  }
+  .pin-btn.pinned{
+    background:var(--stamp);
+    border-color:var(--stamp);
+    color:var(--card);
+  }
+
+  /* ---------- Alphabet rail ---------- */
+  .rail{
+    grid-area:rail;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    padding:10px 0;
+    border-left:1px solid var(--cabinet-line);
+  }
+  .rail button{
+    background:none;border:none;color:var(--sage);
+    font-family:var(--font-mono);font-size:10.5px;
+    cursor:pointer;padding:2px 0;width:100%;
+  }
+  .rail button.active,.rail button:hover{color:var(--brass);}
+  .rail button:disabled{opacity:0.25;cursor:default;}
+
+  /* ---------- Footer / status bar ---------- */
+  footer.status{
+    grid-area:footer;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    padding:14px 32px;
+    border-top:1px solid var(--cabinet-line);
+    background:linear-gradient(0deg, rgba(255,255,255,0.03), transparent);
+    font-family:var(--font-mono);
+    font-size:12px;
+  }
+  .status .stamp-box{
+    border:1px solid var(--brass);
+    color:var(--brass);
+    padding:4px 10px;
+    border-radius:2px;
+    letter-spacing:0.05em;
+  }
+  .status .spacer{flex:1;}
+  .page-btn{
+    background:none;
+    border:1px solid var(--cabinet-line);
+    color:var(--card);
+    font-family:var(--font-mono);
+    font-size:12px;
+    padding:6px 14px;
+    border-radius:2px;
+    cursor:pointer;
+  }
+  .page-btn:hover:not(:disabled){border-color:var(--brass);color:var(--brass);}
+  .page-btn:disabled{opacity:0.3;cursor:default;}
+
+  /* ---------- States ---------- */
+  .state-block{
+    grid-column:1/-1;
+    text-align:center;
+    padding:60px 20px;
+    color:var(--sage);
+    font-family:var(--font-body);
+  }
+  .state-block .title{
+    font-family:var(--font-display);
+    font-size:20px;
+    color:var(--card);
+    margin-bottom:8px;
+  }
+  .retry-btn{
+    margin-top:14px;
+    background:var(--stamp);
+    color:var(--card);
+    border:none;
+    padding:9px 18px;
+    border-radius:3px;
+    font-family:var(--font-body);
+    font-weight:600;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .spinner{
+    width:26px;height:26px;
+    border:3px solid var(--cabinet-line);
+    border-top-color:var(--brass);
+    border-radius:50%;
+    margin:0 auto 16px;
+    animation:spin 0.9s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--cabinet-line);border-radius:4px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+
+createApp({
+  setup(){
+    const users = ref([]);
+    const loading = ref(true);
+    const error = ref(null);
+    const searchQuery = ref('');
+    const genderFilter = ref('all');
+    const natFilter = ref('all');
+    const activeView = ref('all');
+    const favorites = reactive(new Set());
+    const page = ref(1);
+    const resultsPerPage = 12;
+    const seed = 'katalog-direktori-01';
+
+    async function fetchUsers(targetPage){
+      loading.value = true;
+      error.value = null;
+      try{
+        const url = `https://randomuser.me/api/?results=${resultsPerPage}&seed=${seed}&page=${targetPage}&nat=us,gb,fr,de,br,au,ca,nl,nz,es`;
+        const res = await fetch(url);
+        if(!res.ok) throw new Error('Status ' + res.status);
+        const data = await res.json();
+        users.value = data.results.map(u => ({
+          id: u.login.uuid,
+          first: u.name.first,
+          last: u.name.last,
+          full: `${u.name.first} ${u.name.last}`,
+          email: u.email,
+          phone: u.phone,
+          city: u.location.city,
+          country: u.location.country,
+          nat: u.nat,
+          gender: u.gender,
+          picture: u.picture.medium,
+          age: u.dob.age,
+          registeredYears: u.registered.age
+        }));
+      }catch(e){
+        error.value = e.message || 'Gagal memuat data';
+      }finally{
+        loading.value = false;
+      }
+    }
+
+    function toggleFavorite(id){
+      if(favorites.has(id)) favorites.delete(id);
+      else favorites.add(id);
+    }
+
+    const nationalities = computed(() => {
+      const set = new Set(users.value.map(u => u.nat));
+      return Array.from(set).sort();
+    });
+
+    const filteredUsers = computed(() => {
+      let list = users.value;
+      if(activeView.value === 'favorites'){
+        list = list.filter(u => favorites.has(u.id));
+      }
+      if(genderFilter.value !== 'all'){
+        list = list.filter(u => u.gender === genderFilter.value);
+      }
+      if(natFilter.value !== 'all'){
+        list = list.filter(u => u.nat === natFilter.value);
+      }
+      const q = searchQuery.value.trim().toLowerCase();
+      if(q){
+        list = list.filter(u =>
+          u.full.toLowerCase().includes(q) ||
+          u.city.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q)
+        );
+      }
+      return [...list].sort((a,b) => a.last.localeCompare(b.last));
+    });
+
+    const groupedByLetter = computed(() => {
+      const groups = {};
+      filteredUsers.value.forEach(u => {
+        const letter = u.last.charAt(0).toUpperCase();
+        if(!groups[letter]) groups[letter] = [];
+        groups[letter].push(u);
+      });
+      return Object.keys(groups).sort().map(letter => ({letter, items: groups[letter]}));
+    });
+
+    const availableLetters = computed(() => groupedByLetter.value.map(g => g.letter));
+
+    function jumpTo(letter){
+      nextTick(() => {
+        const el = document.getElementById('letter-' + letter);
+        if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+      });
+    }
+
+    function nextPage(){ page.value++; fetchUsers(page.value); }
+    function prevPage(){ if(page.value>1){ page.value--; fetchUsers(page.value); } }
+
+    function recordNo(index){
+      return 'No. ' + String((page.value-1)*resultsPerPage + index + 1).padStart(4,'0');
+    }
+
+    onMounted(() => fetchUsers(page.value));
+
+    return {
+      users, loading, error, searchQuery, genderFilter, natFilter, activeView,
+      favorites, page, nationalities, filteredUsers, groupedByLetter, availableLetters,
+      toggleFavorite, jumpTo, nextPage, prevPage, recordNo, fetchUsers
+    };
+  },
+  template: `
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <span class="mark">KTLG</span>
+        <h1>Katalog Anggota</h1>
+      </div>
+      <div class="search-wrap">
+        <span class="icon">⌕</span>
+        <input v-model="searchQuery" type="text" placeholder="Cari nama, kota, atau surel..." />
+      </div>
+      <div class="header-meta">
+        {{ filteredUsers.length }} kartu ditemukan<br/>
+        sumber: randomuser.me
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <div class="drawer-group">
+        <h3>Laci</h3>
+        <button class="drawer-btn" :class="{active: activeView==='all'}" @click="activeView='all'">
+          Semua Anggota <span class="count">{{ users.length }}</span>
+        </button>
+        <button class="drawer-btn" :class="{active: activeView==='favorites'}" @click="activeView='favorites'">
+          Disematkan <span class="count">{{ favorites.size }}</span>
+        </button>
+      </div>
+
+      <div class="drawer-group">
+        <h3>Jenis Kelamin</h3>
+        <select class="chip-select" v-model="genderFilter">
+          <option value="all">Semua</option>
+          <option value="male">Laki-laki</option>
+          <option value="female">Perempuan</option>
+        </select>
+      </div>
+
+      <div class="drawer-group">
+        <h3>Kewarganegaraan</h3>
+        <select class="chip-select" v-model="natFilter">
+          <option value="all">Semua kode</option>
+          <option v-for="n in nationalities" :key="n" :value="n">{{ n }}</option>
+        </select>
+      </div>
+    </aside>
+
+    <main class="stacks">
+      <div v-if="loading" class="state-block">
+        <div class="spinner"></div>
+        <div class="title">Membuka laci katalog...</div>
+        Mengambil data dari randomuser.me
+      </div>
+
+      <div v-else-if="error" class="state-block">
+        <div class="title">Laci tersangkut</div>
+        {{ error }}
+        <div><button class="retry-btn" @click="fetchUsers(page)">Coba lagi</button></div>
+      </div>
+
+      <div v-else-if="filteredUsers.length === 0" class="state-block">
+        <div class="title">Tidak ada kartu yang cocok</div>
+        Ubah kata kunci pencarian atau filter di sisi kiri.
+      </div>
+
+      <template v-else>
+        <div v-for="group in groupedByLetter" :key="group.letter" class="letter-section" :id="'letter-' + group.letter">
+          <div class="letter-heading">
+            <span class="letter">{{ group.letter }}</span>
+            <span class="rule"></span>
+          </div>
+          <div class="grid">
+            <div class="card" v-for="(u, idx) in group.items" :key="u.id" :style="{'--tilt': (idx % 2 === 0 ? '-0.3deg' : '0.3deg')}">
+              <div class="card-row1">
+                <span class="record-no">{{ recordNo(idx) }}</span>
+                <span class="stamp-tag">{{ u.nat }}</span>
+              </div>
+              <div class="card-body">
+                <img :src="u.picture" :alt="u.full" />
+                <div class="who">
+                  <p class="name">{{ u.full }}</p>
+                  <p class="role">Terdaftar {{ u.registeredYears }} thn lalu · {{ u.age }} thn</p>
+                </div>
+              </div>
+              <hr class="divider-line" />
+              <div class="card-info">
+                <div class="row"><span class="label">Surel</span> {{ u.email }}</div>
+                <div class="row"><span class="label">Telepon</span> {{ u.phone }}</div>
+                <div class="row"><span class="label">Lokasi</span> {{ u.city }}, {{ u.country }}</div>
+              </div>
+              <div class="card-footer">
+                <span class="nat-pill">{{ u.gender === 'male' ? 'L' : 'P' }}</span>
+                <button class="pin-btn" :class="{pinned: favorites.has(u.id)}" @click="toggleFavorite(u.id)">
+                  {{ favorites.has(u.id) ? 'Tersemat' : 'Sematkan' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </main>
+
+    <aside class="rail" v-if="!loading && !error">
+      <button v-for="l in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')" :key="l"
+        :disabled="!availableLetters.includes(l)"
+        :class="{active: availableLetters.includes(l)}"
+        @click="jumpTo(l)">{{ l }}</button>
+    </aside>
+
+    <footer class="status">
+      <span class="stamp-box">HALAMAN {{ page }}</span>
+      <span>{{ users.length }} rekaman di laci ini</span>
+      <span class="spacer"></span>
+      <button class="page-btn" :disabled="page===1 || loading" @click="prevPage">← Laci sebelumnya</button>
+      <button class="page-btn" :disabled="loading" @click="nextPage">Laci berikutnya →</button>
+    </footer>
+  </div>
+  `
+}).mount('#app');
+</script>
+</body>
+</html>
